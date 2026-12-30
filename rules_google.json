@@ -117,25 +117,5 @@
       "urlFilter": "/complete/search",
       "resourceTypes": ["xmlhttprequest"]
     }
-  },
-  {
-    "id": 2,
-    "priority": 1,
-    "action": { "type": "block" },
-    "condition": {
-      "requestDomains": ["youtube.com", "youtube-nocookie.com"],
-      "urlFilter": "/complete/search",
-      "resourceTypes": ["xmlhttprequest"]
-    }
-  },
-  {
-    "id": 3,
-    "priority": 1,
-    "action": { "type": "block" },
-    "condition": {
-      "requestDomains": ["youtube.com"],
-      "urlFilter": "/suggest",
-      "resourceTypes": ["xmlhttprequest"]
-    }
   }
 ]

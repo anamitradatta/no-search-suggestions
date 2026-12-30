@@ -11,18 +11,23 @@ A Manifest V3 Chrome extension that stops search autocomplete dropdowns from app
 
 ## Usage
 
-Click the extension's icon in the toolbar to pause or resume blocking. The preference persists across browser sessions.
+Click the extension's icon in the toolbar to enable/disable blocking separately for:
+
+- **Google Search**
+- **YouTube**
+
+Each preference persists across browser sessions.
 
 ## How it works
 
 Two layers of defense:
 
-1. **Network blocking (`rules.json`)** — `declarativeNetRequest` rules block suggestion requests used by supported sites:
+1. **Network blocking (`rules_google.json`, `rules_youtube.json`)** — `declarativeNetRequest` rulesets block suggestion requests used by supported sites (each can be enabled/disabled independently from the popup):
    - Google Search: `https://<google-domain>/complete/search?...` (covers `google.com`, country domains like `google.co.uk`/`google.com.au`, and `suggestqueries.google.com`).
    - YouTube: `https://<youtube-domain>/complete/search?...` and `https://<youtube-domain>/suggest?...` (covers `youtube.com` and related YouTube domains).
 2. **Page-level suppression (`content.js`)** — injected at `document_start` on supported domains. It injects CSS that hides known dropdown containers, sets `autocomplete="off"` and `aria-autocomplete="none"` on search inputs, and watches for dynamically added dropdowns so nothing can pop up even if a request path changes.
 
-`background.js` keeps the network rule enabled/disabled in sync with the popup toggle.
+`background.js` keeps the per-site network rulesets enabled/disabled in sync with the popup toggles.
 
 ## Limitations
 
@@ -34,7 +39,7 @@ Two layers of defense:
   and on the New Tab Page as well.
 - Google/YouTube occasionally change suggestion endpoints or DOM structure. If a dropdown returns,
   open DevTools → Network, type in the search box, and look for the new suggestion request URL or
-  DOM container; update `rules.json` and `SUGGESTION_SELECTORS`/`CSS` in `content.js` accordingly.
+  DOM container; update `rules_google.json` / `rules_youtube.json` and the corresponding selectors/CSS in `content.js` accordingly.
 
 ## Development
 

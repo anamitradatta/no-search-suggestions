@@ -10,7 +10,7 @@
         font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       }
       body {
-        width: 260px;
+        width: 280px;
         margin: 0;
         padding: 16px;
         color: #202124;
@@ -34,10 +34,12 @@
         gap: 12px;
         padding: 10px 0;
         border-top: 1px solid #e8eaed;
-        border-bottom: 1px solid #e8eaed;
         font-size: 13px;
         font-weight: 500;
         cursor: pointer;
+      }
+      .toggle:last-of-type {
+        border-bottom: 1px solid #e8eaed;
       }
       .toggle input {
         position: absolute;
@@ -80,16 +82,23 @@
         margin: 12px 0 0;
         font-size: 11px;
         color: #5f6368;
+        min-height: 1.2em;
       }
     </style>
   </head>
   <body>
     <h1>No Search Suggestions</h1>
-    <p>Disables autocomplete dropdowns on Google Search and YouTube as you type.</p>
+    <p>Choose where to disable autocomplete dropdown suggestions.</p>
 
     <label class="toggle">
-      <span>Disable suggestions</span>
-      <input type="checkbox" id="enabled" checked />
+      <span>Google Search</span>
+      <input type="checkbox" id="google-enabled" checked />
+      <span class="switch" aria-hidden="true"></span>
+    </label>
+
+    <label class="toggle">
+      <span>YouTube</span>
+      <input type="checkbox" id="youtube-enabled" checked />
       <span class="switch" aria-hidden="true"></span>
     </label>
 

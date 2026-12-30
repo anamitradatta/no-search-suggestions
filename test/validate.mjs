@@ -8,13 +8,20 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const readJson = (name) => JSON.parse(readFileSync(join(root, name), 'utf8'));
 
 const manifest = readJson('manifest.json');
-const rules = readJson('rules.json');
+const googleRules = readJson('rules_google.json');
+const youtubeRules = readJson('rules_youtube.json');
+const rules = [...googleRules, ...youtubeRules];
 
 // Manifest basics
 assert.equal(manifest.manifest_version, 3);
-assert.ok(manifest.declarative_net_request?.rule_resources?.length > 0);
-assert.equal(manifest.declarative_net_request.rule_resources[0].id, 'block-search-suggestions');
-assert.equal(manifest.declarative_net_request.rule_resources[0].path, 'rules.json');
+const ruleResources = manifest.declarative_net_request?.rule_resources ?? [];
+assert.deepEqual(
+  ruleResources.map((r) => ({ id: r.id, path: r.path, enabled: r.enabled })),
+  [
+    { id: 'block-google-suggestions', path: 'rules_google.json', enabled: true },
+    { id: 'block-youtube-suggestions', path: 'rules_youtube.json', enabled: true }
+  ]
+);
 assert.ok(manifest.content_scripts[0].matches.includes('https://*.google.com/*'));
 assert.ok(manifest.content_scripts[0].matches.includes('https://*.youtube.com/*'));
 assert.equal(manifest.content_scripts[0].run_at, 'document_start');
@@ -71,6 +78,22 @@ for (const url of shouldBlock) {
 }
 for (const url of shouldAllow) {
   assert.ok(!rules.some((r) => matchesRule(url, r)), `Expected rule to allow: ${url}`);
+}
+
+// Per-site rule separation (popup toggles control these independently)
+for (const url of [
+  'https://www.google.com/complete/search?client=gws-wiz&q=hello',
+  'https://www.google.co.uk/complete/search?client=firefox&q=test'
+]) {
+  assert.ok(googleRules.some((r) => matchesRule(url, r)), `Expected Google rule to block: ${url}`);
+  assert.ok(!youtubeRules.some((r) => matchesRule(url, r)), `Did not expect YouTube rule to block: ${url}`);
+}
+for (const url of [
+  'https://www.youtube.com/complete/search?client=firefox&ds=yt&q=test',
+  'https://www.youtube.com/suggest?q=hello'
+]) {
+  assert.ok(youtubeRules.some((r) => matchesRule(url, r)), `Expected YouTube rule to block: ${url}`);
+  assert.ok(!googleRules.some((r) => matchesRule(url, r)), `Did not expect Google rule to block: ${url}`);
 }
 
 // JavaScript syntax

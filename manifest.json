@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "No Search Suggestions",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Disables Google Search and YouTube search autocomplete dropdown suggestions while you type.",
   "minimum_chrome_version": "111",
   "permissions": [
@@ -14,9 +14,14 @@
   "declarative_net_request": {
     "rule_resources": [
       {
-        "id": "block-search-suggestions",
+        "id": "block-google-suggestions",
         "enabled": true,
-        "path": "rules.json"
+        "path": "rules_google.json"
+      },
+      {
+        "id": "block-youtube-suggestions",
+        "enabled": true,
+        "path": "rules_youtube.json"
       }
     ]
   },

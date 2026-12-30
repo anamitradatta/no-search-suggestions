@@ -1,13 +1,19 @@
 (() => {
   'use strict';
 
-  const ENABLED_KEY = 'enabled';
+  const GOOGLE_ENABLED_KEY = 'googleEnabled';
+  const YOUTUBE_ENABLED_KEY = 'youtubeEnabled';
+  const LEGACY_ENABLED_KEY = 'enabled';
   const STYLE_ID = 'no-search-suggestions-style';
+
+  const host = location.hostname;
+  const isYouTube = /(^|\.)youtube\.com$/.test(host) || /(^|\.)youtube-nocookie\.com$/.test(host);
+  const isGoogle = !isYouTube && /(^|\.)google\./.test(host);
+  const siteKey = isYouTube ? YOUTUBE_ENABLED_KEY : GOOGLE_ENABLED_KEY;
 
   // Network rules stop the suggestion requests; this stylesheet is the visual
   // fallback for dropdown markup sites may already have in the DOM.
-  const CSS = `
-    /* Google Search */
+  const GOOGLE_CSS = `
     .UUbT9,
     .U8SdJc,
     .Gy9Hze,
@@ -17,8 +23,15 @@
     form[role="search"] [role="listbox"],
     [role="listbox"][aria-label*="suggestion" i],
     [aria-label*="Search suggestions" i],
-    [aria-label*="Suggested searches" i],
-    /* YouTube */
+    [aria-label*="Suggested searches" i] {
+      display: none !important;
+      visibility: hidden !important;
+      height: 0 !important;
+      overflow: hidden !important;
+    }
+  `;
+
+  const YOUTUBE_CSS = `
     .sbdd_b,
     .sbsb_a,
     .sbdd_a,
@@ -33,8 +46,7 @@
     }
   `;
 
-  const SUGGESTION_SELECTORS = [
-    // Google Search
+  const GOOGLE_SUGGESTION_SELECTORS = [
     '.UUbT9',
     '.U8SdJc',
     '.Gy9Hze',
@@ -44,8 +56,10 @@
     'form[role="search"] [role="listbox"]',
     '[role="listbox"][aria-label*="suggestion" i]',
     '[aria-label*="Search suggestions" i]',
-    '[aria-label*="Suggested searches" i]',
-    // YouTube
+    '[aria-label*="Suggested searches" i]'
+  ];
+
+  const YOUTUBE_SUGGESTION_SELECTORS = [
     '.sbdd_b',
     '.sbsb_a',
     '.sbdd_a',
@@ -53,20 +67,25 @@
     '.ytSuggestionComponentContainer',
     '.ytSearchboxComponentSuggestionsContainer',
     '.ytSearchboxComponentDesktopSuggestionContainer'
-  ].join(', ');
+  ];
 
-  const SEARCH_INPUT_SELECTORS = [
-    // Google Search
+  const GOOGLE_INPUT_SELECTORS = [
     'textarea[name="q"]',
     'input[name="q"]',
     '.RNNXgb input',
     'form[role="search"] input',
-    'form[role="search"] textarea',
-    // YouTube
+    'form[role="search"] textarea'
+  ];
+
+  const YOUTUBE_INPUT_SELECTORS = [
     'input#search',
     'input.ytSearchboxComponentInput',
     'input[name="search_query"]'
-  ].join(', ');
+  ];
+
+  const CSS = isYouTube ? YOUTUBE_CSS : GOOGLE_CSS;
+  const SUGGESTION_SELECTORS = (isYouTube ? YOUTUBE_SUGGESTION_SELECTORS : GOOGLE_SUGGESTION_SELECTORS).join(', ');
+  const SEARCH_INPUT_SELECTORS = (isYouTube ? YOUTUBE_INPUT_SELECTORS : GOOGLE_INPUT_SELECTORS).join(', ');
 
   const listOriginals = new Map();
   const inputOriginals = new Map();
@@ -74,6 +93,7 @@
   let enabled = true;
 
   function hideLists(root) {
+    if (!SUGGESTION_SELECTORS) return;
     for (const el of root.querySelectorAll(SUGGESTION_SELECTORS)) {
       if (!listOriginals.has(el)) {
         listOriginals.set(el, {
@@ -106,6 +126,7 @@
 
   function suppressAll(root = document) {
     hideLists(root);
+    if (!SEARCH_INPUT_SELECTORS) return;
     for (const input of root.querySelectorAll(SEARCH_INPUT_SELECTORS)) {
       neutralizeInput(input);
     }
@@ -118,6 +139,7 @@
 
   function start() {
     if (observer) return;
+    if (!isGoogle && !isYouTube) return;
 
     const style = document.createElement('style');
     style.id = STYLE_ID;
@@ -131,7 +153,7 @@
       for (const mutation of mutations) {
         if (mutation.type === 'attributes') {
           const target = mutation.target;
-          if (target instanceof Element && target.matches(SEARCH_INPUT_SELECTORS)) {
+          if (target instanceof Element && SEARCH_INPUT_SELECTORS && target.matches(SEARCH_INPUT_SELECTORS)) {
             neutralizeInput(target);
           }
         } else {
@@ -180,13 +202,18 @@
   // apply the persisted user preference as soon as storage is readable.
   if (enabled) start();
 
-  chrome.storage.local.get(ENABLED_KEY).then(({ [ENABLED_KEY]: value }) => {
+  chrome.storage.local.get([siteKey, LEGACY_ENABLED_KEY]).then((stored) => {
+    const value = typeof stored[siteKey] === 'boolean' ? stored[siteKey] : stored[LEGACY_ENABLED_KEY];
     setEnabled(value !== false);
   }).catch(() => {});
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName === 'local' && changes[ENABLED_KEY]) {
-      setEnabled(changes[ENABLED_KEY].newValue !== false);
+    if (areaName !== 'local') return;
+    if (changes[siteKey]) {
+      setEnabled(changes[siteKey].newValue !== false);
+    } else if (changes[LEGACY_ENABLED_KEY] && typeof changes[siteKey] === 'undefined') {
+      // Legacy fallback only when the per-site key is not present.
+      setEnabled(changes[LEGACY_ENABLED_KEY].newValue !== false);
     }
   });
 })();
